@@ -316,21 +316,17 @@ void MentionManager::addMention(const UserMention& mention) {
 }
 
 void MentionManager::notifyMention(const UserMention& mention) {
-    geode::queueInMainThread([this, mention] {
-        NotificationManager::get()->pushNotification(
-            fmt::format("@{} mentioned you!", mention.username),
-            mention.message
-        );
-    });
+    NotificationManager::get()->pushNotification(
+        fmt::format("@{} mentioned you!", mention.username),
+        mention.message
+    );
 }
 
 void MentionManager::notifyMentions(int mentions) {
-    geode::queueInMainThread([this, mentions] {
-        NotificationManager::get()->pushNotification(
-            fmt::format("@{} new mentions!", mentions),
-            random::chance(.1f) ? "Never gonna give you up!" : "Check them out!"
-        );
-    });
+    NotificationManager::get()->pushNotification(
+        fmt::format("@{} new mentions!", mentions),
+        random::chance(.1f) ? "Never gonna give you up!" : "Check them out!"
+    );
 }
 
 arc::Future<bool> MentionManager::doWeHaveInternet() {
