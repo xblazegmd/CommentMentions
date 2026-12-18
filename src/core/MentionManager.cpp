@@ -6,6 +6,7 @@
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/base64.hpp>
 #include <Geode/utils/random.hpp>
+#include <Geode/utils/string.hpp>
 #include <Geode/utils/ZStringView.hpp>
 
 #include <UserMention.hpp>
@@ -76,7 +77,8 @@ arc::Future<> MentionManager::getSources() {
     auto res = co_await xblazeapi::requestGDServers("getGJThreads.php", xblazeapi::bodyString({
         { "accountID", utils::numToString(accMan->m_accountID) },
         { "gjp2", accMan->m_GJP2 },
-        { "secret", SECRET }
+        { "secret", xblazeapi::SECRET },
+        { "filter", "2" } // 2 = Group Chats
     }));
 
     if (res.isErr()) {
@@ -84,13 +86,10 @@ arc::Future<> MentionManager::getSources() {
         co_return;
     }
 
-    auto threads = string::split(res.unwrap(), "|");
+    auto meta = string::split(std::move(res).unwrap(), "#");
+    auto threads = string::split(meta[0], "|");
     for (const auto& thread : threads) {
         auto split = string::split(thread, ":");
-        if (split[12] == "1") {
-            log::debug("Thread '{}' is not a group chat, skipping...", split[0]);
-            continue;
-        }
 
         auto id = stoicm(split[0]);
         if (id.isErr()) {
