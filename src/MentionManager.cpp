@@ -4,8 +4,11 @@
 #include <Geode/Result.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/base64.hpp>
+#include <Geode/utils/ZStringView.hpp>
 
 #include <UserMention.hpp>
+
+#include <XblazeAPI.hpp>
 #include <utils.hpp>
 
 #include <arc/prelude.hpp>
@@ -14,24 +17,26 @@
 
 using namespace geode::prelude;
 
-MentionManager* MentionManager::get() {
-    static MentionManager* instance = new MentionManager();
-    return instance;
-}
-
-arc::Future<> MentionManager::init() {
-    auto mod = Mod::get();
-
+MentionManager::MentionManager() {
     // Load mentions
     m_mentions = std::ranges::to<std::deque<UserMention>>(
-        mod->getSavedValue<std::vector<UserMention>>("mention-history")
+        Mod::get()->getSavedValue<std::vector<UserMention>>("mention-history")
     );
+}
+
+MentionManager* MentionManager::get() {
+    static MentionManager* inst = new MentionManager();
+    return inst;
+}
+
+arc::Future<> MentionManager::getSources() {
+    auto mod = Mod::get();
 
     // Load levels
     auto addSpecialLevel = [this](LevelType type) -> arc::Future<> {
         auto id = co_await getSpecialID(type);
         if (id.isOk()) {
-            m_levels.push_back(id.unwrap());
+            m_sources.emplace_back(SourceType::Level, id.unwrap());
         } else {
             log::error("Could not get level ID: {}", id.unwrapErr());
         }
@@ -50,7 +55,7 @@ arc::Future<> MentionManager::init() {
     if (mod->getSettingValue<bool>("use-custom-ids")) {
         auto ids = mod->getSettingValue<std::string>("custom-ids");
         auto split = string::split(ids, ",");
-        m_levels.reserve(split.size());
+        m_sources.reserve(split.size());
 
         for (const auto& id : split) {
             auto num = stoicm(string::trim(id));
@@ -58,13 +63,13 @@ arc::Future<> MentionManager::init() {
                 log::error("Could not get level ID: {}", num.unwrapErr());
                 continue;
             }
-            m_levels.push_back(num.unwrap());
+            m_sources.emplace_back(SourceType::Level, num.unwrap());
         }
     }
 
     // Load group chats
     auto accMan = GJAccountManager::get();
-    auto res = co_await requestGDServersCM("getGJThreads.php", buildBodyStringCM({
+    auto res = co_await xblazeapi::requestGDServers("getGJThreads.php", xblazeapi::bodyString({
         { "accountID", utils::numToString(accMan->m_accountID) },
         { "gjp2", accMan->m_GJP2 },
         { "secret", SECRET }
@@ -88,13 +93,13 @@ arc::Future<> MentionManager::init() {
             log::error("Could not get thread ID: {}", id.unwrapErr());
             continue;
         }
-        m_groupChats.push_back(id.unwrap());
+        m_sources.emplace_back(SourceType::GroupChat, id.unwrap());
     }
 }
 
 void MentionManager::start() {
     m_pollTask.spawn(
-        "User Mentions Mention Manager",
+        "Mention Manager",
         poll(),
         [] {}
     );
@@ -107,84 +112,44 @@ void MentionManager::save() {
 }
 
 arc::Future<> MentionManager::poll() {
-    // So I don't have to have a copy-paste of my error handling logic
-    // If it returns true then stop polling
-    auto handleError = [this](const std::string& error) -> arc::Future<bool> {
-        if (!co_await doWeHaveInternet()) {
-            log::error("No internet connection!");
-            co_await pauseUntilWeHaveInternet();
-            log::info("Back online");
-            co_return false;
-        }
-
-        if (error == "Rate limited") {
-            geode::queueInMainThread([] {
-                Notification::create(
-                    "User Mentions: Rate limited by the Geometry Dash servers\nPlease restart your game once the rate limit ends",
-                    NotificationIcon::Error
-                )->show();
-            });
-            co_return true;
-        }
-
-        log::error("{}", error);
-        co_return false;
-    };
-
     while (true) {
-        if (!m_levels.empty()) {
-            auto res = co_await searchLevelComments();
-            if (res.isErr()) {
-                auto exit = co_await handleError(res.unwrapErr());
-                if (exit) co_return;
-            }
-        }
-
-        if (!m_groupChats.empty()) {
-            auto res = co_await searchGroupChatMessages();
-            if (res.isErr()) {
-                auto exit = co_await handleError(res.unwrapErr());
-                if (exit) co_return;
-            }
-        }
-
-        if (!Mod::get()->getSettingValue<bool>("show-while-playing") && PlayLayer::get()) continue;
-        if (!Mod::get()->getSettingValue<bool>("show-on-editor") && LevelEditorLayer::get()) continue;
-
-        if (!m_queue.empty()) {
-            if (m_queue.size() > Mod::get()->getSettingValue<int>("max-notifications")) {
-                notifyMentions(m_queue.size());
-            } else {
-                for (const auto& mention : m_queue) {
-                    notifyMention(mention);
+        for (const auto& source : m_sources) {
+            auto res = co_await [this, &source] {
+                if (source.type == SourceType::Level) {
+                    return searchLevelComments(source.id);
+                } else {
+                    return searchGroupChatMessages(source.id);
                 }
+            }();
+            if (res.isErr()) {
+                bool exit = co_await handleError(std::move(res).unwrapErr());
+                if (exit) co_return;
             }
-            m_queue.clear();
-        }
 
-        co_await arc::sleep(asp::Duration::fromSecs(60));
+            handleNotifications();
+            co_await xblazeapi::sleepSecs(120);
+        }
     }
 }
 
-arc::Future<geode::Result<>> MentionManager::searchLevelComments() {
-    int levelID = nextLevel();
-
-    auto res = co_await requestGDServersCM("getGJComments21.php", buildBodyStringCM({
+arc::Future<Result<>> MentionManager::searchLevelComments(int levelID) {
+    auto res = co_await xblazeapi::requestGDServers("getGJComments21.php", xblazeapi::bodyString({
         { "levelID", utils::numToString(levelID) },
         { "page", "0" },
         { "secret", SECRET }
     }));
     if (res.isErr()) {
-        if (res.unwrapErr() == 429)
+        if (res.unwrapErr() == 429) {
             co_return Err("Rate limited");
+        }
         co_return Err("Could not get comments for level ID '{}': {}", levelID, res.unwrapErr());
     }
 
     auto comments = string::split(res.unwrap(), "|");
     for (const auto& comment : comments) {
         auto split = string::split(comment, ":");
-        auto commentStr = formatResponseCM(split[0], "~");
-        auto authorStr = formatResponseCM(split[1], "~");
+        auto commentStr = xblazeapi::formatResponse(split[0], "~");
+        auto authorStr = xblazeapi::formatResponse(split[1], "~");
 
         auto str = base64::decodeString(commentStr["2"]);
         if (str.isErr()) {
@@ -213,19 +178,18 @@ arc::Future<geode::Result<>> MentionManager::searchLevelComments() {
     co_return Ok();
 }
 
-arc::Future<geode::Result<>> MentionManager::searchGroupChatMessages() {
-    int threadID = nextGroupChat();
-
+arc::Future<Result<>> MentionManager::searchGroupChatMessages(int threadID) {
     auto accMan = GJAccountManager::get();
-    auto res = co_await requestGDServersCM("getGJThreadMessages.php", buildBodyStringCM({
+    auto res = co_await xblazeapi::requestGDServers("getGJThreadMessages.php", xblazeapi::bodyString({
         { "accountID", utils::numToString(accMan->m_accountID) },
         { "gjp2", accMan->m_GJP2 },
         { "secret", SECRET },
         { "threadID", utils::numToString(threadID) }
     }));
     if (res.isErr()) {
-        if (res.unwrapErr() == 429)
+        if (res.unwrapErr() == 429) {
             co_return Err("Rate limited");
+        }
         co_return Err("Could not get messages for thread ID '{}': {}", threadID, res.unwrapErr());
     }
 
@@ -258,7 +222,7 @@ arc::Future<geode::Result<>> MentionManager::searchGroupChatMessages() {
             auto users = string::split(splitMetadata[1], "|");
             std::string username = "user";
             for (const auto& user : users) {
-                auto data = formatResponseCM(user, ":");
+                auto data = xblazeapi::formatResponse(user, ":");
                 if (stoicm(data["16"], 0) == accountID) {
                     username = data["1"];
                     break;
@@ -285,28 +249,45 @@ arc::Future<geode::Result<>> MentionManager::searchGroupChatMessages() {
     co_return Ok();
 }
 
-int MentionManager::nextLevel() {
-    int current = m_levelIdx;
-    m_levelIdx++;
-    
-    if (m_levelIdx >= m_levels.size())
-        m_levelIdx = 0;
-    
-    return m_levels[current];
+void MentionManager::handleNotifications() {
+    auto mod = Mod::get();
+    if (!mod->getSettingValue<bool>("show-while-playing") && PlayLayer::get()) return;
+    if (!mod->getSettingValue<bool>("show-on-editor") && LevelEditorLayer::get()) return;
+
+    if (!m_queue.empty()) {
+        if (m_queue.size() > mod->getSettingValue<int>("max-notifications")) {
+            notifyMentions(m_queue.size());
+        } else {
+            for (const auto& mention : m_queue) {
+                notifyMention(mention);
+            }
+        }
+        m_queue.clear();
+    }
 }
 
-int MentionManager::nextGroupChat() {
-    int current = m_groupChatIdx;
-    m_groupChatIdx++;
-    
-    if (m_groupChatIdx >= m_groupChats.size())
-        m_groupChatIdx = 0;
-    
-    return m_groupChats[current];
+arc::Future<bool> MentionManager::handleError(std::string error) {
+    if (!co_await doWeHaveInternet()) {
+        log::error("No internet connection!");
+        co_await pauseUntilWeHaveInternet();
+        log::info("Back online");
+        co_return false;
+    }
+
+    if (error == "Rate limited") {
+        xblazeapi::quickNotificationTS(
+            "User Mentions: Rate limited by the Geometry Dash servers\nPlease restart your game once the rate limit ends",
+            NotificationIcon::Error
+        );
+        co_return true;
+    }
+
+    log::error("{}", error);
+    co_return false;
 }
 
-inline bool MentionManager::containsMention(const std::string& message) {
-    return string::contains(message, "@xblaze");
+inline bool MentionManager::containsMention(std::string_view message) {
+    return message.contains("@xblaze");
 }
 
 inline bool MentionManager::isOwnMention(const UserMention& mention) {
@@ -350,7 +331,7 @@ void MentionManager::notifyMentions(int mentions) {
     });
 }
 
-void MentionManager::pushNotification(const std::string& title, const std::string& message) {
+void MentionManager::pushNotification(ZStringView title, ZStringView message) {
     AchievementNotifier::sharedState()->notifyAchievement(
         title.c_str(),
         message.c_str(),
@@ -365,5 +346,5 @@ arc::Future<bool> MentionManager::doWeHaveInternet() {
         co_return GameToolbox::doWeHaveInternet();
     }
     #endif
-    co_return co_await doWeHaveInternetCM();
+    return xblazeapi::doWeHaveInternet();
 }
