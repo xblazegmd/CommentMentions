@@ -1,6 +1,7 @@
 #include "utils.hpp"
 
 #include <Geode/Geode.hpp>
+#include <asp/time/Duration.hpp>
 #include <fmt/format.h>
 #include <fmt/compile.h>
 #include <arc/prelude.hpp>
@@ -16,7 +17,7 @@ arc::Future<ServerResponse> requestGDServersCM(
     auto req = web::WebRequest()
         .userAgent("")
         .bodyString(body)
-        .timeout(std::chrono::seconds(timeout));
+        .timeout(asp::Duration::fromSecs(timeout));
 
     auto res = co_await req.post(fmt::format("https://www.boomlings.com/database/{}", endpoint));
     if (!res.ok()) {
@@ -62,7 +63,7 @@ std::string buildBodyStringCM(std::initializer_list<std::pair<std::string, std::
 arc::Future<bool> doWeHaveInternetCM(const std::string& url) {
     auto check = co_await web::WebRequest()
         .userAgent("GeometryDash/2.2091")
-        .timeout(std::chrono::seconds(10))
+        .timeout(asp::Duration::fromSecs(10))
         .get(url);
     co_return check.ok();
 }
