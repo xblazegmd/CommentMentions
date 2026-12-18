@@ -39,7 +39,6 @@ private:
     arc::Future<geode::Result<>> searchLevelComments(int levelID);
     arc::Future<geode::Result<>> searchGroupChatMessages(int threadID);
 
-    void handleNotifications();
     arc::Future<bool> handleError(std::string err);
 
     inline bool containsMention(std::string_view message);
@@ -51,7 +50,6 @@ private:
 
     void notifyMention(const UserMention& mention);
     void notifyMentions(int mentions);
-    void pushNotification(geode::ZStringView title, geode::ZStringView message);
 
     arc::Future<bool> doWeHaveInternet();
 };

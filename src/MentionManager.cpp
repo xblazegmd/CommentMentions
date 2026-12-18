@@ -2,11 +2,14 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/Result.hpp>
+
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/base64.hpp>
+#include <Geode/utils/random.hpp>
 #include <Geode/utils/ZStringView.hpp>
 
 #include <UserMention.hpp>
+#include <notifications.hpp>
 
 #include <XblazeAPI.hpp>
 #include <utils.hpp>
@@ -128,7 +131,16 @@ arc::Future<> MentionManager::poll() {
                 if (exit) co_return;
             }
 
-            handleNotifications();
+            if (!m_queue.empty()) {
+                if (m_queue.size() > Mod::get()->getSettingValue<int>("max-notifications")) {
+                    notifyMentions(m_queue.size());
+                } else {
+                    for (const auto& mention : m_queue) {
+                        notifyMention(mention);
+                    }
+                }
+                m_queue.clear();
+            }
             co_await xblazeapi::sleepSecs(120);
         }
     }
@@ -251,23 +263,6 @@ arc::Future<Result<>> MentionManager::searchGroupChatMessages(int threadID) {
     co_return Ok();
 }
 
-void MentionManager::handleNotifications() {
-    auto mod = Mod::get();
-    if (!mod->getSettingValue<bool>("show-while-playing") && PlayLayer::get()) return;
-    if (!mod->getSettingValue<bool>("show-on-editor") && LevelEditorLayer::get()) return;
-
-    if (!m_queue.empty()) {
-        if (m_queue.size() > mod->getSettingValue<int>("max-notifications")) {
-            notifyMentions(m_queue.size());
-        } else {
-            for (const auto& mention : m_queue) {
-                notifyMention(mention);
-            }
-        }
-        m_queue.clear();
-    }
-}
-
 arc::Future<bool> MentionManager::handleError(std::string error) {
     if (!co_await doWeHaveInternet()) {
         log::error("No internet connection!");
@@ -322,24 +317,20 @@ void MentionManager::addMention(const UserMention& mention) {
 
 void MentionManager::notifyMention(const UserMention& mention) {
     geode::queueInMainThread([this, mention] {
-        pushNotification(fmt::format("@{} mentioned you!", mention.username), mention.message);
+        NotificationManager::get()->pushNotification(
+            fmt::format("@{} mentioned you!", mention.username),
+            mention.message
+        );
     });
 }
 
 void MentionManager::notifyMentions(int mentions) {
     geode::queueInMainThread([this, mentions] {
-        const std::string msg = random::chance(.1f) ? "Never gonna give you up!" : "Check them out!";
-        pushNotification(fmt::format("{} new mentions!", mentions), msg);
+        NotificationManager::get()->pushNotification(
+            fmt::format("@{} new mentions!", mentions),
+            random::chance(.1f) ? "Never gonna give you up!" : "Check them out!"
+        );
     });
-}
-
-void MentionManager::pushNotification(ZStringView title, ZStringView message) {
-    AchievementNotifier::sharedState()->notifyAchievement(
-        title.c_str(),
-        message.c_str(),
-        "particle_299_001.png",
-        true
-    );
 }
 
 arc::Future<bool> MentionManager::doWeHaveInternet() {
