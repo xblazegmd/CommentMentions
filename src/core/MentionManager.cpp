@@ -9,7 +9,7 @@
 #include <Geode/utils/ZStringView.hpp>
 
 #include <UserMention.hpp>
-#include <notifications.hpp>
+#include <core/notifications/NotificationManager.hpp>
 
 #include <XblazeAPI.hpp>
 #include <utils.hpp>

@@ -4,7 +4,7 @@
 #include <Geode/utils/web.hpp>
 #include <Geode/utils/string.hpp>
 
-#include <MentionManager.hpp>
+#include <core/MentionManager.hpp>
 #include <utils.hpp>
 
 #include <arc/prelude.hpp>

@@ -1,4 +1,4 @@
-#include "notifications.hpp"
+#include "NotificationManager.hpp"
 
 #include <Geode/Geode.hpp>
 #include <Geode/binding/AchievementNotifier.hpp>
