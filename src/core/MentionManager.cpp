@@ -86,7 +86,7 @@ arc::Future<> MentionManager::getSources() {
         co_return;
     }
 
-    auto meta = string::split(std::move(res).unwrap(), "#");
+    auto meta = string::split(res.unwrap(), "#");
     auto threads = string::split(meta[0], "|");
     for (const auto& thread : threads) {
         auto split = string::split(thread, ":");
@@ -158,6 +158,7 @@ arc::Future<Result<>> MentionManager::searchLevelComments(int levelID) {
         co_return Err("Could not get comments for level ID '{}': {}", levelID, res.unwrapErr());
     }
 
+    auto meta = string::split(res.unwrap(), "#");
     auto comments = string::split(res.unwrap(), "|");
     for (const auto& comment : comments) {
         auto split = string::split(comment, ":");
