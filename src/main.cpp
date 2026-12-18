@@ -48,11 +48,6 @@ $on_game(Loaded) {
 
         auto mentionManager = MentionManager::get();
         co_await mentionManager->getSources();
-
-        // Bit of delay to not get rate-limited
-        co_await arc::sleep(asp::Duration::fromSecs(1));
-
-        // Start looking for mentions
         mentionManager->start();
     });
 }

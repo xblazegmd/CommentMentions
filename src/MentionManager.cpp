@@ -40,6 +40,7 @@ arc::Future<> MentionManager::getSources() {
         } else {
             log::error("Could not get level ID: {}", id.unwrapErr());
         }
+        co_await xblazeapi::sleepMillis(500);
     };
 
     if (mod->getSettingValue<bool>("daily-lvl")) {
@@ -95,6 +96,7 @@ arc::Future<> MentionManager::getSources() {
         }
         m_sources.emplace_back(SourceType::GroupChat, id.unwrap());
     }
+    co_await xblazeapi::sleepMillis(500);
 }
 
 void MentionManager::start() {
