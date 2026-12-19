@@ -130,6 +130,11 @@ void MentionManager::save() {
     log::info("Sucessfully saved mentions!");
 }
 
+std::deque<UserMention> MentionManager::getMentions() const {
+    // May make this a mutex later
+    return m_mentions;
+}
+
 arc::Future<> MentionManager::poll() {
     while (true) {
         std::vector<Source> sources;

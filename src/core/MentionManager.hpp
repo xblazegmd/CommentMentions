@@ -32,6 +32,8 @@ public:
 
     void start();
     void save();
+
+    std::deque<UserMention> getMentions() const;
 private:
     MentionManager();
 
