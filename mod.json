@@ -50,7 +50,6 @@
 		"daily-lvl": {
 			"type": "bool",
 			"name": "Check Daily Level",
-			"description": "<cb>yw dcers</c>",
 			"default": true
 		},
 		"weekly-demon": {
