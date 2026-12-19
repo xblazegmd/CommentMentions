@@ -77,6 +77,15 @@
 			"default": "68668045",
 			"filter": "0123456789, "
 		},
+        "group-chat-stuff": {
+            "type": "title",
+            "name": "Group Chat Settings"
+        },
+        "check-group-chats": {
+            "type": "bool",
+            "name": "Check Group Chats",
+            "description": "Check for mentions on <cy>all</c> group chats <cg>you're a part of</c>"
+        },
 		"filters": {
 			"type": "title",
 			"name": "Filtering"

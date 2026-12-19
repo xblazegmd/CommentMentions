@@ -79,32 +79,34 @@ arc::Future<> MentionManager::getSources() {
     }
 
     // Load group chats
-    auto accMan = GJAccountManager::get();
-    auto res = co_await xblazeapi::requestGDServers("getGJThreads.php", xblazeapi::bodyString({
-        { "accountID", utils::numToString(accMan->m_accountID) },
-        { "gjp2", accMan->m_GJP2 },
-        { "secret", xblazeapi::SECRET },
-        { "filter", "2" } // 2 = Group Chats
-    }));
+    if (mod->getSettingValue<bool>("check-group-chats")) {
+        auto accMan = GJAccountManager::get();
+        auto res = co_await xblazeapi::requestGDServers("getGJThreads.php", xblazeapi::bodyString({
+            { "accountID", utils::numToString(accMan->m_accountID) },
+            { "gjp2", accMan->m_GJP2 },
+            { "secret", xblazeapi::SECRET },
+            { "filter", "2" } // 2 = Group Chats
+        }));
 
-    if (res.isErr()) {
-        log::error("Failed to get group chats: {}", res.unwrapErr());
-        co_return;
-    }
-
-    auto meta = string::split(res.unwrap(), "#");
-    auto threads = string::split(meta[0], "|");
-    for (const auto& thread : threads) {
-        auto split = string::split(thread, ":");
-
-        auto id = stoicm(split[0]);
-        if (id.isErr()) {
-            log::error("Could not get thread ID: {}", id.unwrapErr());
-            continue;
+        if (res.isErr()) {
+            log::error("Failed to get group chats: {}", res.unwrapErr());
+            co_return;
         }
-        m_sources.emplace_back(SourceType::GroupChat, id.unwrap());
+
+        auto meta = string::split(res.unwrap(), "#");
+        auto threads = string::split(meta[0], "|");
+        for (const auto& thread : threads) {
+            auto split = string::split(thread, ":");
+
+            auto id = stoicm(split[0]);
+            if (id.isErr()) {
+                log::error("Could not get thread ID: {}", id.unwrapErr());
+                continue;
+            }
+            m_sources.emplace_back(SourceType::GroupChat, id.unwrap());
+        }
+        co_await xblazeapi::sleepMillis(500);
     }
-    co_await xblazeapi::sleepMillis(500);
 }
 
 void MentionManager::start() {
