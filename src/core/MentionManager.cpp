@@ -19,6 +19,7 @@
 #include <asp/time.hpp>
 #include <asp/time/detail.hpp>
 
+#include <cctype>
 #include <deque>
 #include <ranges>
 #include <vector>
@@ -123,6 +124,9 @@ void MentionManager::save() {
 arc::Future<> MentionManager::poll() {
     while (true) {
         for (const auto& source : m_sources) {
+            m_aliases = getListSetting("aliases");
+            std::erase(m_aliases, "everyone");
+
             auto res = co_await [this, &source] {
                 if (source.type == SourceType::Level) {
                     return searchLevelComments(source.id);
@@ -284,8 +288,44 @@ arc::Future<bool> MentionManager::handleError(std::string error) {
     co_return false;
 }
 
-inline bool MentionManager::containsMention(std::string_view message) {
-    return message.contains("@xblaze");
+bool MentionManager::containsMention(const std::string& message) {
+    auto findMention = [](const std::string& message, std::string username) {
+        std::string mention = fmt::format("@{}", username);
+        std::string msg = message;
+        if (Mod::get()->getSettingValue<bool>("case-sensitive")) {
+            string::toLowerIP(mention);
+            string::toLowerIP(msg);
+        }
+
+        size_t pos;
+        while ((pos = msg.find(mention, pos)) != std::string::npos) {
+            size_t end = pos + mention.size();
+            // So @xblaze123 doesn't get caught if I'm looking for @xblaze
+            if (end == message.size() || !std::isalnum(message[end])) {
+                return true;
+            }
+            pos = end;
+        }
+        return false;
+    };
+
+    if (findMention(message, GJAccountManager::get()->m_username)) {
+        return true;
+    }
+    
+    if (
+        Mod::get()->getSettingValue<bool>("enable-everyone") &&
+        findMention(message, "everyone")
+    ) {
+        return true;
+    }
+
+    for (const auto& alias : m_aliases) {
+        if (findMention(message, alias)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 inline bool MentionManager::isOwnMention(const UserMention& mention) {

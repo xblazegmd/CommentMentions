@@ -5,8 +5,9 @@
 
 #include <UserMention.hpp>
 
-#include <vector>
 #include <deque>
+#include <vector>
+#include <string>
 
 enum class SourceType {
     Level,
@@ -33,6 +34,7 @@ private:
     std::deque<UserMention> m_mentions;
     std::vector<UserMention> m_queue;
     std::vector<Source> m_sources;
+    std::vector<std::string> m_aliases;
 
     arc::Future<> poll();
 
@@ -41,7 +43,7 @@ private:
 
     arc::Future<bool> handleError(std::string err);
 
-    inline bool containsMention(std::string_view message);
+    bool containsMention(const std::string& message);
     inline bool isOwnMention(const UserMention& mention);
     inline bool skipMention(const UserMention& mention);
 
