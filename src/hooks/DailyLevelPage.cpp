@@ -1,4 +1,3 @@
-#if 0
 #include <Geode/Geode.hpp>
 #include <Geode/Enums.hpp>
 #include <Geode/utils/async.hpp>
@@ -15,24 +14,20 @@ class $modify(DLPHook, DailyLevelPage) {
             switch (m_type) {
                 case GJTimedLevelType::Daily:
                     if (!Mod::get()->getSettingValue<bool>("daily-lvl")) return;
-
                     log::info("New daily level found, reloading...");
-                    async::spawn(MentionManager::get()->fetchDailyID());
+                    async::spawn(MentionManager::get()->getDailyLvl());
                     break;
                 case GJTimedLevelType::Weekly:
                     if (!Mod::get()->getSettingValue<bool>("weekly-demon")) return;
-
                     log::info("New weekly demon found, reloading...");
-                    async::spawn(MentionManager::get()->fetchWeeklyID());
+                    async::spawn(MentionManager::get()->getWeeklyDemon());
                     break;
                 case GJTimedLevelType::Event:
                     if (!Mod::get()->getSettingValue<bool>("event-lvl")) return;
-
                     log::info("New event level found, reloading...");
-                    async::spawn(MentionManager::get()->fetchEventID());
+                    async::spawn(MentionManager::get()->getEventLvl());
                     break;
             }
         }
     }
 };
-#endif

@@ -44,30 +44,22 @@ arc::Future<> MentionManager::getSources() {
     auto mod = Mod::get();
 
     // Load levels
-    auto addSpecialLevel = [this](LevelType type) -> arc::Future<> {
-        auto id = co_await getSpecialID(type);
-        if (id.isOk()) {
-            m_sources.emplace_back(SourceType::Level, id.unwrap());
-        } else {
-            log::error("Could not get level ID: {}", id.unwrapErr());
-        }
-        co_await xblazeapi::sleepMillis(500);
-    };
-
     if (mod->getSettingValue<bool>("daily-lvl")) {
-        co_await addSpecialLevel(LevelType::Daily);
+        co_await this->getDailyLvl();
     }
     if (mod->getSettingValue<bool>("weekly-demon")) {
-        co_await addSpecialLevel(LevelType::Weekly);
+        co_await this->getWeeklyDemon();
     }
     if (mod->getSettingValue<bool>("event-lvl")) {
-        co_await addSpecialLevel(LevelType::Event);
+        co_await this->getEventLvl();
     }
 
     if (mod->getSettingValue<bool>("use-custom-ids")) {
         auto ids = mod->getSettingValue<std::string>("custom-ids");
         auto split = string::split(ids, ",");
-        m_sources.reserve(split.size());
+
+        auto lock = co_await m_sources.lock();
+        lock->reserve(split.size());
 
         for (const auto& id : split) {
             auto num = stoicm(string::trim(id));
@@ -75,12 +67,14 @@ arc::Future<> MentionManager::getSources() {
                 log::error("Could not get level ID: {}", num.unwrapErr());
                 continue;
             }
-            m_sources.emplace_back(SourceType::Level, num.unwrap());
+            lock->emplace_back(SourceType::Level, num.unwrap());
         }
     }
 
     // Load group chats
     if (mod->getSettingValue<bool>("check-group-chats")) {
+        auto lock = co_await m_sources.lock();
+
         auto accMan = GJAccountManager::get();
         auto res = co_await xblazeapi::requestGDServers("getGJThreads.php", xblazeapi::bodyString({
             { "accountID", utils::numToString(accMan->m_accountID) },
@@ -104,10 +98,22 @@ arc::Future<> MentionManager::getSources() {
                 log::error("Could not get thread ID: {}", id.unwrapErr());
                 continue;
             }
-            m_sources.emplace_back(SourceType::GroupChat, id.unwrap());
+            lock->emplace_back(SourceType::GroupChat, id.unwrap());
         }
         co_await xblazeapi::sleepMillis(500);
     }
+}
+
+arc::Future<> MentionManager::getDailyLvl() {
+    return getSpecialLvlSource(LevelType::Daily);
+}
+
+arc::Future<> MentionManager::getWeeklyDemon() {
+    return getSpecialLvlSource(LevelType::Daily);
+}
+
+arc::Future<> MentionManager::getEventLvl() {
+    return getSpecialLvlSource(LevelType::Daily);
 }
 
 void MentionManager::start() {
@@ -126,7 +132,13 @@ void MentionManager::save() {
 
 arc::Future<> MentionManager::poll() {
     while (true) {
-        for (const auto& source : m_sources) {
+        std::vector<Source> sources;
+        {
+            auto lock = co_await m_sources.lock();
+            sources = *lock;
+        }
+
+        for (const auto& source : sources) {
             m_aliases = getListSetting("aliases");
             std::erase(m_aliases, "everyone");
 
@@ -392,4 +404,15 @@ arc::Future<bool> MentionManager::doWeHaveInternet() {
     }
     #endif
     co_return co_await xblazeapi::doWeHaveInternet();
+}
+
+arc::Future<> MentionManager::getSpecialLvlSource(LevelType type) {
+    auto lock = co_await m_sources.lock();
+    auto id = co_await getSpecialID(type);
+    if (id.isOk()) {
+        lock->emplace_back(SourceType::Level, id.unwrap());
+    } else {
+        log::error("Could not get level ID: {}", id.unwrapErr());
+    }
+    co_await xblazeapi::sleepMillis(500);
 }

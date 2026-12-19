@@ -4,7 +4,9 @@
 #include <Geode/utils/ZStringView.hpp>
 
 #include <UserMention.hpp>
+#include <utils.hpp>
 
+#include <arc/sync/Mutex.hpp>
 #include <deque>
 #include <vector>
 #include <string>
@@ -24,6 +26,10 @@ public:
     static MentionManager* get();
     arc::Future<> getSources();
 
+    arc::Future<> getDailyLvl();
+    arc::Future<> getWeeklyDemon();
+    arc::Future<> getEventLvl();
+
     void start();
     void save();
 private:
@@ -33,7 +39,7 @@ private:
 
     std::deque<UserMention> m_mentions;
     std::vector<UserMention> m_queue;
-    std::vector<Source> m_sources;
+    arc::Mutex<std::vector<Source>> m_sources;
     std::vector<std::string> m_aliases;
 
     arc::Future<> poll();
@@ -55,4 +61,5 @@ private:
     void notifyMentions(int mentions);
 
     arc::Future<bool> doWeHaveInternet();
+    arc::Future<> getSpecialLvlSource(LevelType type);
 };
