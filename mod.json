@@ -149,9 +149,9 @@
 		"refresh-rate": {
 			"type": "int",
 			"name": "Refresh Rate",
-			"description": "The rate in which the mod will request the GD servers (in seconds).\n\n<cr>A low enough refresh rate may cause you to get rate limited, be careful!</c>",
-			"default": 10,
-			"min": 5,
+			"description": "The rate in which the mod will <cg>request the GD servers</c> <c-a6a6a6>(in seconds)</c>.\n\nDue to issues with <cr>rate limiting</c>, the minimum value you can use is <co>90 seconds</c> <c-a6a6a6>(1m 30s)</c>",
+			"default": 120,
+			"min": 90,
 			"max": 300,
 			"control": {
 				"slider": true
