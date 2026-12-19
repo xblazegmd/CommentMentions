@@ -19,6 +19,11 @@
 #include <asp/time.hpp>
 #include <asp/time/detail.hpp>
 
+#include <deque>
+#include <ranges>
+#include <vector>
+#include <string>
+
 using namespace geode::prelude;
 
 MentionManager::MentionManager() {
