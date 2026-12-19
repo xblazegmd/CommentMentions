@@ -380,5 +380,5 @@ arc::Future<bool> MentionManager::doWeHaveInternet() {
         co_return GameToolbox::doWeHaveInternet();
     }
     #endif
-    return xblazeapi::doWeHaveInternet();
+    co_return co_await xblazeapi::doWeHaveInternet();
 }
