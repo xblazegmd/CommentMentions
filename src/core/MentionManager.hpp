@@ -46,6 +46,7 @@ private:
     bool containsMention(const std::string& message);
     inline bool isOwnMention(const UserMention& mention);
     inline bool skipMention(const UserMention& mention);
+    inline bool skipInappropriate(std::string_view message);
 
     bool mentionExists(const UserMention& mention);
     void addMention(const UserMention& mention);

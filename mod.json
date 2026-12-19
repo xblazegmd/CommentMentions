@@ -17,7 +17,8 @@
 		"source": "https://github.com/xblazegmd/CommentMentions"
 	},
     "resources": {
-        "sprites": ["resources/*.png"]
+        "sprites": ["resources/*.png"],
+        "files": ["resources/blacklist.txt"]
     },
 	"settings": {
 		"basic-settings": {
@@ -109,6 +110,23 @@
 			"name": "Hide Inappropriate Comments",
 			"description": "Filter out any comments that contain <co>possibly inappropriate words</c>. <co>HIGHLY recommended</c> if you have <cy>Check Daily Level</c> enabled",
 			"default": true
+		},
+        "word-blacklist": {
+			"type": "string",
+			"enable-if": "hide-inappropriate-comments",
+			"enable-if-description": "Hide Inappropriate Comments is disabled!",
+			"requires-restart": true,
+			"name": "Blacklist",
+			"description": "A comma separated <cg>list of words</c> that <cr>will be counted as inappropriate</c>",
+			"default": ""
+		},
+		"word-whitelist": {
+			"type": "string",
+			"enable-if": "hide-inappropriate-comments",
+			"enable-if-description": "Hide Inappropriate Comments is disabled!",
+			"name": "Whitelist",
+			"description": "A comma separated <cg>list of words</c> that <cr>will not be counted as inappropriate</c> <c-a6a6a6>(if they are even counted as inappropriate)</c>",
+			"default": ""
 		},
         "blacklist-buttons": {
             "type": "button",

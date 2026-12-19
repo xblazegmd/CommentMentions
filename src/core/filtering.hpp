@@ -1,6 +1,10 @@
-// tysm dc you're making me have to add this
 #pragma once
 
-#include <string>
+#include <string_view>
 
-bool isInappropriate(const std::string& comment);
+namespace filtering {
+    bool isInappropriate(std::string_view message);
+    bool hasBlacklistedWords(std::string_view message);
+
+    bool isUserHidden(std::string_view username);
+}

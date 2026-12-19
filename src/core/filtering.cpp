@@ -1,163 +1,119 @@
 #include "filtering.hpp"
 
-#include <utils.hpp>
-
 #include <Geode/Geode.hpp>
-#include <Geode/loader/Mod.hpp>
+#include <Geode/Result.hpp>
 #include <Geode/utils/StringMap.hpp>
 #include <Geode/utils/string.hpp>
 
-#include <regex>
+#include <utils.hpp>
+
+#include <asp/fs.hpp>
+
+#include <cctype>
 #include <string>
+#include <string_view>
+#include <sstream>
 #include <vector>
 
 using namespace geode::prelude;
+using namespace asp::fs;
 
-std::regex mkRegex(const std::string& text) {
-    // Geode's split doesn't work here for my use case
-    std::vector<std::string> split;
-    split.reserve(text.size());
-    for (const char& c : text) {
-        split.push_back(std::string(1, c));
+static std::vector<std::string> inappropriateWords;
+static std::vector<std::string> blacklist;
+static std::vector<std::string> whitelist;
+
+geode::Result<> loadInappropriateWords() {
+    GEODE_UNWRAP_INTO(auto file, File::open(Mod::get()->getResourcesDir() / "blacklist.txt"));
+    GEODE_UNWRAP_INTO(auto content, file.readToString());
+
+    std::stringstream ss(content);
+    std::string ln;
+    while (std::getline(ss, ln)) {
+        if (ln.starts_with("//")) {
+            continue;
+        }
+        inappropriateWords.push_back(std::move(ln));
     }
-
-    return std::regex(fmt::format("\\b(?:{})\\b", string::join(split, "\\s*")), std::regex::icase | std::regex::optimize);
+    return Ok();
 }
-
-// INAPPROPRIATE WORDS IN 5...
-// INAPPROPRIATE WORDS IN 4...
-// INAPPROPRIATE WORDS IN 3...
-// INAPPROPRIATE WORDS IN 2...
-// INAPPROPRIATE WORDS IN 1...
-const std::vector<std::regex> blacklistedWords = {
-    mkRegex("ass"),
-    mkRegex("anus"),
-    mkRegex("anal"),
-    mkRegex("boob"),
-    mkRegex("boobs"),
-    mkRegex("bitch"),
-    mkRegex("bitches"),
-    mkRegex("cock"),
-    mkRegex("cum"),
-    mkRegex("dick"),
-    mkRegex("ejaculation"),
-    mkRegex("erect"),
-    mkRegex("erection"),
-    mkRegex("erpwithme"),
-    mkRegex("fag"),
-    mkRegex("faggot"),
-    mkRegex("fuck"),
-    mkRegex("fuk"),
-    mkRegex("fuckwithme"),
-    mkRegex("fuk"),
-    mkRegex("fukwithme"),
-    mkRegex("fukmeup"),
-    mkRegex("fack"),
-    mkRegex("fackwithme"),
-    mkRegex("fackmeup"),
-    mkRegex("fakwithme"),
-    mkRegex("fakmeup"),
-    mkRegex("heigui"),
-    mkRegex("jiggaboo"),
-    mkRegex("jiggerboo"),
-    mkRegex("kys"),
-    mkRegex("killyourself"),
-    mkRegex("masturbate"),
-    mkRegex("masturbation"),
-    mkRegex("nig"),
-    mkRegex("nigg"),
-    mkRegex("nigr"),
-    mkRegex("niger"), // rip niger such a wonderful country
-    mkRegex("nigga"),
-    mkRegex("nagga"),
-    mkRegex("niggah"),
-    mkRegex("niggas"),
-    mkRegex("niggga"),
-    mkRegex("nigger"),
-    mkRegex("nagger"),
-    mkRegex("niggger"),
-    mkRegex("niggers"),
-    mkRegex("niglet"),
-    mkRegex("orgasm"),
-    mkRegex("retard"),
-    mkRegex("retarded"),
-    mkRegex("screwmeup"),
-    mkRegex("sex"),
-    mkRegex("sexual"),
-    mkRegex("sexting"),
-    mkRegex("sevcum"), // iykyk
-    mkRegex("suckmyass"),
-    mkRegex("suckmydick"),
-    mkRegex("suckme"),
-    mkRegex("suckdick"),
-    mkRegex("suckmytit"),
-    mkRegex("touchme"),
-    mkRegex("touchingme"),
-    mkRegex("unfuckable"),
-    mkRegex("wigga"),
-    mkRegex("wigger")
-};
-
-static std::vector<std::regex> blacklist;
 
 $execute {
-    for (const auto& word : blacklistedWords) {
-        blacklist.push_back(word);
+    auto res = loadInappropriateWords();
+    if (res.isErr()) {
+        log::error("Could not load inappropriate words: {}", res.unwrapErr());
     }
 
-    auto list = getListSetting("word-blacklist");
-    for (const auto& item : list) {
-        blacklist.push_back(mkRegex(item));
-    }
+    blacklist = getListSetting("word-blacklist");
+    listenForSettingChanges<std::string>("word-blacklist", [](std::string words) {
+        blacklist.clear();
+        auto split = string::split(words, ",");
+        for (const auto& item : split) {
+            blacklist.push_back(string::trim(item));
+        }
+    });
+
+    whitelist = getListSetting("word-whitelist");
+    listenForSettingChanges<std::string>("word-whitelist", [](std::string words) {
+        whitelist.clear();
+        auto split = string::split(words, ",");
+        for (const auto& item : split) {
+            whitelist.push_back(string::trim(item));
+        }
+    });
 }
 
-const utils::StringMap<std::string> replacementMap = {
-    {"0", "o"},
-    {"1", "i"},
-    {"2", "s"},
-    {"3", "e"},
-    {"4", "a"},
-    {"5", "s"},
-    {"6", "g"},
-    {"7", "t"},
-    {"8", "b"},
-    {"9", "p"},
-    {"10", "io"},
-    {"11", "h"},
-    {"12", "is"},
-    {"@", "a"},
-    {"!", "i"}
-};
-
-std::string normalizeComment(const std::string& comment) {
-    std::string res = comment;
-    string::toLowerIP(res);
-    for (const auto& [k, v] : replacementMap) {
-        string::replaceIP(res, k, v);
+std::string normalizeMessage(std::string_view comment) {
+    std::string ret;
+    for (char c : comment) {
+        if (!std::isspace(c)) {
+            ret.push_back(c);
+        }
     }
-    return res;
+    string::toLowerIP(ret);
+    return ret;
 }
 
-bool isWhitelisted(const std::string& word) {
-    auto w = string::replace(word, " ", ""); // Normalize
-    auto whitelist = getListSetting("word-whitelist");
-    for (const auto& whitelistedWord : whitelist) {
-        if (w == whitelistedWord) {
-            log::info("Found innapropriate word '{}', however, it'll be ignored as it is whitelisted", w);
+bool isWhitelisted(std::string_view word) {
+    for (const auto& w : whitelist) {
+        if (w == word) {
             return true;
         }
     }
     return false;
 }
 
-bool isInappropriate(const std::string& comment) {
-    auto normalized = normalizeComment(comment);
-    for (auto& r : blacklist) {
-        std::smatch match;
-        if (std::regex_search(normalized, match, r)) {
-            if (isWhitelisted(match.str())) continue;
-            return true;
+namespace filtering {
+    bool isInappropriate(std::string_view message) {
+        auto normalized = normalizeMessage(message);
+        for (const auto& word : inappropriateWords) {
+            if (normalized.contains(word)) {
+                if (isWhitelisted(word)) {
+                    log::debug("Found inappropriate word '{}', however, it'll be ignored as it is whitelisted", word);
+                    continue;
+                }
+                return true;
+            }
         }
+        return false;
     }
-    return false;
+
+    bool hasBlacklistedWords(std::string_view message) {
+        auto normalized = normalizeMessage(message);
+        for (const auto& word : blacklist) {
+            if (normalized.contains(word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool isUserHidden(std::string_view username) {
+        auto hiddenUsers = getListSetting("user-blacklist");
+        for (const auto& user : hiddenUsers) {
+            if (user == username) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

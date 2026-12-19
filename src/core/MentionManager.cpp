@@ -14,6 +14,7 @@
 
 #include <XblazeAPI.hpp>
 #include <utils.hpp>
+#include <core/filtering.hpp>
 
 #include <arc/prelude.hpp>
 #include <asp/time.hpp>
@@ -339,7 +340,17 @@ inline bool MentionManager::isOwnMention(const UserMention& mention) {
 inline bool MentionManager::skipMention(const UserMention& mention) {
     return (
         mentionExists(mention) ||
-        (Mod::get()->getSettingValue<bool>("ignore-self") && isOwnMention(mention))
+        (Mod::get()->getSettingValue<bool>("ignore-self") && isOwnMention(mention)) ||
+        skipInappropriate(mention.message) ||
+        filtering::hasBlacklistedWords(mention.message) ||
+        filtering::isUserHidden(mention.username)
+    );
+}
+
+inline bool MentionManager::skipInappropriate(std::string_view message) {
+    return (
+        Mod::get()->getSettingValue<bool>("hide-inappropriate-comments") &&
+        filtering::isInappropriate(message)
     );
 }
 
