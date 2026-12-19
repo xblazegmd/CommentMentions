@@ -27,52 +27,46 @@
 		"enabled": {
 			"type": "bool",
 			"name": "Enabled",
-			"description": "<cb>do I even need to explain</c>",
+			"description": "Enable/Disable the mod",
 			"default": true
 		},
 		"aliases": {
 			"type": "string",
 			"name": "Aliases",
-			"description": "A comma separated <cg>list of aliases</c> to watch for in the comments\n\n<cb>the *@everyone* alias will be ignored, please use its dedicated setting for it</c>",
+			"description": "A comma separated <cg>list of alternative names</c> that will count as a mention. Useful if you have a long username",
 			"default": "",
 			"filter": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789, "
 		},
 		"enable-everyone": {
 			"type": "bool",
 			"name": "Enable @everyone",
-			"description": "Get <cg>notified</c> once someone uses the <cy>@everyone</c> alias",
+			"description": "Allow notifications from the <cl>@everyone</c> handle",
 			"default": true
-		},
-		"require-at": {
-			"type": "bool",
-			"name": "Require @ sign",
-			"description": "Only get <cg>notified</c> when someone writes <cl>a literal *'@'*</c> at the beginning of the mention",
-			"default": false
 		},
 		"lvl-stuff": {
 			"type": "title",
-			"name": "Levels"
+			"name": "Level Settings"
 		},
 		"daily-lvl": {
 			"type": "bool",
-			"name": "Track Daily Level",
+			"name": "Check Daily Level",
 			"description": "<cb>yw dcers</c>",
 			"default": true
 		},
 		"weekly-demon": {
 			"type": "bool",
-			"name": "Track Weekly Demon",
+			"name": "Check Weekly Demon",
 			"default": true
 		},
 		"event-lvl": {
 			"type": "bool",
-			"name": "Track Event Level",
+			"name": "Check Event Level",
 			"default": false
 		},
 		"use-custom-ids": {
 			"type": "bool",
-			"name": "Track Custom Levels",
-			"description": "Track mentions on <cg>any level of your choice</c>",
+			"name": "Check Custom Levels",
+			"description": "Check for mentions on <cg>any level of your choice</c>",
 			"default": false
 		},
 		"custom-ids": {
@@ -80,10 +74,40 @@
 			"enable-if": "use-custom-ids",
 			"enable-if-description": "Custom IDs are disabled!",
 			"name": "Custom Levels",
-			"description": "A comma separated <cg>list of level IDs</c> that will be checked for",
+			"description": "A comma separated <cg>list of level IDs</c> to check mentions on",
 			"default": "68668045",
 			"filter": "0123456789, "
 		},
+		"filters": {
+			"type": "title",
+			"name": "Filtering"
+		},
+		"user-blacklist": {
+			"type": "string",
+			"name": "Hidden Users",
+			"description": "A comma separated <cg>list of users</c> you don't want notifications from\n\n<cb>Suggestion by @SeveralLeaf</c>",
+			"default": "",
+			"filter": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789, "
+		},
+		"hide-spam-comments": {
+			"type": "bool",
+			"name": "Hide Spam Comments",
+			"description": "Filter out any comments that are flagged as <cr>spam</c>",
+			"default": true
+		},
+		"hide-inappropriate-comments": {
+			"type": "bool",
+			"name": "Hide Inappropriate Comments",
+			"description": "Filter out any comments that contain <co>possibly inappropriate words</c>. <co>HIGHLY recommended</c> if you have <cy>Check Daily Level</c> enabled",
+			"default": true
+		},
+        "blacklist-buttons": {
+            "type": "button",
+            "buttons": {
+                "blacklist": "Edit Blacklist",
+                "whitelist": "Edit Whitelist"
+            }
+        },
 		"notifications": {
 			"type": "title",
 			"name": "Notifications"
@@ -109,53 +133,6 @@
 				"slider": true
 			}
 		},
-		"filters": {
-			"type": "title",
-			"name": "Filters"
-		},
-		"user-blacklist": {
-			"type": "string",
-			"name": "Hidden Users",
-			"description": "A comma separated <cg>list of usernames</c> by users who you don't want notifications from\n\n<cb>Suggestion by @SeveralLeaf</c>",
-			"default": "",
-			"filter": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789, "
-		},
-		"hide-spam-comments": {
-			"type": "bool",
-			"name": "Hide Spam Comments",
-			"description": "Filter out any comments that are flagged as <cr>spam</c> <c-a6a6a6>(so 4+ dislikes)</c>",
-			"default": true
-		},
-		"hide-inappropriate-comments": {
-			"type": "bool",
-			"name": "Hide Inappropriate Comments",
-			"description": "Filter out any comments that contain <co>possibly inappropriate words</c> <c-a6a6a6>(e.g. n word with hard r)</c>\n\n<cb>tysm dc now I'm having to add this cuz of you</c>",
-			"default": true
-		},
-		"word-blacklist": {
-			"type": "string",
-			"enable-if": "hide-inappropriate-comments",
-			"enable-if-description": "Hide Inappropriate Comments is disabled!",
-			"requires-restart": true,
-			"name": "Blacklist",
-			"description": "A comma separated <cg>list of words</c> that <cr>will be counted as inappropriate</c>",
-			"default": ""
-		},
-		"word-whitelist": {
-			"type": "string",
-			"enable-if": "hide-inappropriate-comments",
-			"enable-if-description": "Hide Inappropriate Comments is disabled!",
-			"name": "Whitelist",
-			"description": "A comma separated <cg>list of words</c> that <cr>will not be counted as inappropriate</c> <c-a6a6a6>(if they are even counted as inappropriate)</c>",
-			"default": ""
-		},
-        "blacklist-buttons": {
-            "type": "button",
-            "buttons": {
-                "blacklist": "Edit Blacklist",
-                "whitelist": "Edit Whitelist"
-            }
-        },
 		"advanced": {
 			"type": "title",
 			"name": "Advanced Options"
@@ -174,13 +151,13 @@
 		"case-sensitive": {
 			"type": "bool",
 			"name": "Case Sensitive",
-			"description": "Whether the mention lookup should be case-sensitive <c-a6a6a6>(e.g. *\"username\"* gets detected but *\"USERNAME\"* doesn't)</c>",
+			"description": "Whether mentions should be case-sensitive. This makes it so if your username is <cy>\"SomeGDPlayer\"</c> mentions will only count if they're written exactly like <cl>@SomeGDPlayer</c>. Otherwise mentions will be case-insensitive which means <cl>@somegdplayer</c> will behave the same",
 			"default": false
 		},
 		"ignore-self": {
 			"type": "bool",
 			"name": "Ignore Own Mentions",
-			"description": "Ignore mentions when <co>you're the one that mentioned yourself</c>",
+			"description": "Ignore mentions coming from yourself. You can disable this for debugging purposes",
 			"default": true
 		},
 		"internal-internet-check": {
