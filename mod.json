@@ -84,7 +84,8 @@
         "check-group-chats": {
             "type": "bool",
             "name": "Check Group Chats",
-            "description": "Check for mentions on <cy>all</c> group chats <cg>you're a part of</c>"
+            "description": "Check for mentions on <cy>all</c> group chats <cg>you're a part of</c>",
+            "default": true
         },
 		"filters": {
 			"type": "title",
