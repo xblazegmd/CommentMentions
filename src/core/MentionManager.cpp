@@ -151,7 +151,9 @@ arc::Future<> MentionManager::poll() {
                 }
                 m_queue.clear();
             }
-            co_await xblazeapi::sleepSecs(120);
+            co_await xblazeapi::sleepSecs(
+                Mod::get()->getSettingValue<int>("refresh-rate")
+            );
         }
     }
 }
