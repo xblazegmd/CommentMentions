@@ -154,7 +154,7 @@ arc::Future<Result<>> MentionManager::searchLevelComments(int levelID) {
     auto res = co_await xblazeapi::requestGDServers("getGJComments21.php", xblazeapi::bodyString({
         { "levelID", utils::numToString(levelID) },
         { "page", "0" },
-        { "secret", SECRET }
+        { "secret", xblazeapi::SECRET }
     }));
     if (res.isErr()) {
         if (res.unwrapErr() == 429) {
@@ -202,7 +202,7 @@ arc::Future<Result<>> MentionManager::searchGroupChatMessages(int threadID) {
     auto res = co_await xblazeapi::requestGDServers("getGJThreadMessages.php", xblazeapi::bodyString({
         { "accountID", utils::numToString(accMan->m_accountID) },
         { "gjp2", accMan->m_GJP2 },
-        { "secret", SECRET },
+        { "secret", xblazeapi::SECRET },
         { "threadID", utils::numToString(threadID) }
     }));
     if (res.isErr()) {

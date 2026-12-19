@@ -7,7 +7,9 @@
 #include <core/MentionManager.hpp>
 #include <utils.hpp>
 
+#include <XblazeAPI.hpp>
 #include <arc/prelude.hpp>
+
 #include <string>
 
 using namespace geode::prelude;
@@ -34,7 +36,7 @@ $on_game(Loaded) {
             });
             connected = connectedOpt.has_value() && *connectedOpt;
         } else {
-            connected = co_await doWeHaveInternetCM();
+            connected = co_await xblazeapi::doWeHaveInternet();
         }
 
         if (!connected) {
