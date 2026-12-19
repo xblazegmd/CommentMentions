@@ -3,6 +3,7 @@
 #include <Geode/Result.hpp>
 #include <Geode/utils/StringMap.hpp>
 
+#include <asp/data/nums.hpp>
 #include <string>
 #include <vector>
 
@@ -32,4 +33,8 @@ inline geode::Result<int> stoicm(const std::string& str) {
 
 inline int stoicm(const std::string& str, int def) {
     return geode::utils::numFromString<int>(str).unwrapOr(def);
+}
+
+inline int64_t secsToNanos(int64_t secs) {
+    return secs * 1'000'000'000LL;
 }

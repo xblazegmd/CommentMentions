@@ -183,9 +183,7 @@ arc::Future<Result<>> MentionManager::searchLevelComments(int levelID) {
                 authorStr["1"],
                 stoicm(authorStr["16"], -1),
                 stoicm(commentStr["6"], -1),
-                asp::Instant::fromRawNanos(
-                    asp::time_detail::secs_to_nanos(stoicm(commentStr["15"], 0))
-                )
+                asp::Instant::fromRawNanos(secsToNanos(stoicm(commentStr["15"], 0)))
             };
             if (skipMention(mention)) continue; // moved the sea of checks elsewhere
 
@@ -254,9 +252,7 @@ arc::Future<Result<>> MentionManager::searchGroupChatMessages(int threadID) {
                 username,
                 accountID,
                 stoicm(split[0], -1),
-                asp::Instant::fromRawNanos(
-                    asp::time_detail::secs_to_nanos(stoicm(split[3], 0))
-                )
+                asp::Instant::fromRawNanos(secsToNanos(stoicm(split[3], 0)))
             };
             if (skipMention(mention)) continue; // ditto
 
