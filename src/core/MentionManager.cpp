@@ -9,7 +9,7 @@
 #include <Geode/utils/string.hpp>
 #include <Geode/utils/ZStringView.hpp>
 
-#include <UserMention.hpp>
+#include <types/UserMention.hpp>
 #include <core/notifications/NotificationManager.hpp>
 
 #include <XblazeAPI.hpp>
@@ -209,6 +209,7 @@ arc::Future<Result<>> MentionManager::searchLevelComments(int levelID) {
                 authorStr["1"],
                 stoicm(authorStr["16"], -1),
                 stoicm(commentStr["6"], -1),
+                levelID,
                 asp::Instant::fromRawNanos(secsToNanos(stoicm(commentStr["15"], 0)))
             };
             if (skipMention(mention)) continue; // moved the sea of checks elsewhere
@@ -278,6 +279,7 @@ arc::Future<Result<>> MentionManager::searchGroupChatMessages(int threadID) {
                 username,
                 accountID,
                 stoicm(split[0], -1),
+                threadID,
                 asp::Instant::fromRawNanos(secsToNanos(stoicm(split[3], 0)))
             };
             if (skipMention(mention)) continue; // ditto

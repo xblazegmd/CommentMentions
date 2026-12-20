@@ -1,8 +1,10 @@
 #pragma once
 
 #include <Geode/Result.hpp>
+
 #include <asp/time.hpp>
 #include <matjson.hpp>
+
 #include <string>
 
 enum class MentionType {
@@ -18,6 +20,7 @@ struct UserMention {
     int accountID;
 
     int messageID;
+    int sourceID;
     asp::Instant date;
 
     bool operator==(const UserMention& other) const {
@@ -36,8 +39,10 @@ struct matjson::Serialize<UserMention> {
         GEODE_UNWRAP_INTO(std::string message, val["message"].asString());
         GEODE_UNWRAP_INTO(std::string username, val["username"].asString());
 
-        GEODE_UNWRAP_INTO(int messageID, val["messageID"].asInt());
         GEODE_UNWRAP_INTO(int accountID, val["accountID"].asInt());
+
+        GEODE_UNWRAP_INTO(int messageID, val["messageID"].asInt());
+        GEODE_UNWRAP_INTO(int sourceID, val["sourceID"].asInt());
         GEODE_UNWRAP_INTO(int date, val["date"].asInt());
 
         return geode::Ok(UserMention{
@@ -46,7 +51,8 @@ struct matjson::Serialize<UserMention> {
             username,
             accountID,
             messageID,
-            asp::Instant::fromRawNanos(date)
+            sourceID,
+            asp::Instant::fromRawNanos(date),
         });
     }
 
@@ -57,7 +63,8 @@ struct matjson::Serialize<UserMention> {
             { "username", val.username },
             { "accountID", val.accountID },
             { "messageID", val.messageID },
-            { "date", val.date.rawNanos() }
+            { "sourceID", val.sourceID },
+            { "date", val.date.rawNanos() },
         });
     }
 };

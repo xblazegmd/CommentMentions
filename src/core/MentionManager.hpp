@@ -3,7 +3,7 @@
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/ZStringView.hpp>
 
-#include <UserMention.hpp>
+#include <types/UserMention.hpp>
 #include <utils.hpp>
 
 #include <arc/sync/Mutex.hpp>
