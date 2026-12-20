@@ -209,8 +209,9 @@ arc::Future<Result<>> MentionManager::searchLevelComments(int levelID) {
                 str.unwrap(),
                 authorStr["1"],
                 stoicm(authorStr["16"], -1),
-                stoicm(commentStr["6"], -1),
                 levelID,
+                SourceType::Level,
+                stoicm(commentStr["6"], -1),
                 asp::Instant::fromRawNanos(secsToNanos(stoicm(commentStr["15"], 0)))
             };
             if (skipMention(mention)) continue; // moved the sea of checks elsewhere
@@ -279,8 +280,9 @@ arc::Future<Result<>> MentionManager::searchGroupChatMessages(int threadID) {
                 str.unwrap(),
                 username,
                 accountID,
-                stoicm(split[0], -1),
                 threadID,
+                SourceType::GroupChat,
+                stoicm(split[0], -1),
                 asp::Instant::fromRawNanos(secsToNanos(stoicm(split[3], 0)))
             };
             if (skipMention(mention)) continue; // ditto
