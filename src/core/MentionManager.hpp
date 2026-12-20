@@ -4,22 +4,13 @@
 #include <Geode/utils/ZStringView.hpp>
 
 #include <types/UserMention.hpp>
+#include <types/Source.hpp>
 #include <utils.hpp>
 
 #include <arc/sync/Mutex.hpp>
 #include <deque>
 #include <vector>
 #include <string>
-
-enum class SourceType {
-    Level,
-    GroupChat
-};
-
-struct Source {
-    SourceType type;
-    int id;
-};
 
 class MentionManager {
 public:
