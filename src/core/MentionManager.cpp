@@ -322,11 +322,11 @@ bool MentionManager::containsMention(const std::string& message) {
             string::toLowerIP(msg);
         }
 
-        size_t pos;
+        size_t pos = 0;
         while ((pos = msg.find(mention, pos)) != std::string::npos) {
             size_t end = pos + mention.size();
             // So @xblaze123 doesn't get caught if I'm looking for @xblaze
-            if (end == message.size() || !std::isalnum(message[end])) {
+            if (end >= message.size() || !std::isalnum(message[end])) {
                 return true;
             }
             pos = end;
