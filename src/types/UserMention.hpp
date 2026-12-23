@@ -5,6 +5,7 @@
 #include <asp/time.hpp>
 #include <matjson.hpp>
 
+#include <ctime>
 #include <string>
 
 enum class MentionType {
@@ -21,7 +22,7 @@ struct UserMention {
 
     int messageID;
     int sourceID;
-    asp::Instant date;
+    asp::SystemTime date;
 
     bool operator==(const UserMention& other) const {
         return this->messageID == other.messageID;
@@ -43,7 +44,7 @@ struct matjson::Serialize<UserMention> {
 
         GEODE_UNWRAP_INTO(int messageID, val["messageID"].asInt());
         GEODE_UNWRAP_INTO(int sourceID, val["sourceID"].asInt());
-        GEODE_UNWRAP_INTO(int date, val["date"].asInt());
+        GEODE_UNWRAP_INTO(time_t date, val["date"].as<time_t>());
 
         return geode::Ok(UserMention{
             static_cast<MentionType>(type),
@@ -52,7 +53,7 @@ struct matjson::Serialize<UserMention> {
             accountID,
             messageID,
             sourceID,
-            asp::Instant::fromRawNanos(date),
+            asp::SystemTime::fromUnix(date)
         });
     }
 
@@ -64,7 +65,7 @@ struct matjson::Serialize<UserMention> {
             { "accountID", val.accountID },
             { "messageID", val.messageID },
             { "sourceID", val.sourceID },
-            { "date", val.date.rawNanos() },
+            { "date", val.date.to_time_t() }
         });
     }
 };

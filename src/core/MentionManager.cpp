@@ -19,7 +19,6 @@
 
 #include <arc/prelude.hpp>
 #include <asp/time.hpp>
-#include <asp/time/detail.hpp>
 
 #include <cctype>
 #include <deque>
@@ -211,7 +210,7 @@ arc::Future<Result<>> MentionManager::searchLevelComments(int levelID) {
                 stoicm(authorStr["16"], -1),
                 stoicm(commentStr["6"], -1),
                 levelID,
-                asp::Instant::fromRawNanos(secsToNanos(stoicm(commentStr["15"], 0)))
+                asp::SystemTime::fromUnix(stoicm(commentStr["15"], 0))
             };
             if (skipMention(mention)) continue; // moved the sea of checks elsewhere
 
@@ -281,7 +280,7 @@ arc::Future<Result<>> MentionManager::searchGroupChatMessages(int threadID) {
                 accountID,
                 stoicm(split[0], -1),
                 threadID,
-                asp::Instant::fromRawNanos(secsToNanos(stoicm(split[3], 0)))
+                asp::SystemTime::fromUnix(stoicm(split[3], 0))
             };
             if (skipMention(mention)) continue; // ditto
 
